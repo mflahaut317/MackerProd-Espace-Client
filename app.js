@@ -1593,6 +1593,7 @@ function messageErreur(error) {
   if (error?.code === '42501' || /row-level security|permission denied/i.test(m)) return 'Vous n’avez pas l’autorisation de faire cette action.';
   const attente = m.match(/request this after (\d+) seconds?/i);
   if (attente) return `Un lien vient déjà d’être envoyé. Patientez ${attente[1]} secondes avant d’en redemander un.`;
+  if (/ADRESSE_INCONNUE|Database error saving new user/i.test(m)) return 'Cette adresse n’est pas reconnue. Utilisez l’e-mail que vous avez donné à l’équipe Macker Prod, ou contactez-nous au 07 49 43 73 69.';
   if (/rate limit/i.test(m)) return 'Trop de demandes d’affilée. Patientez quelques minutes avant de réessayer.';
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Connexion impossible. Vérifiez votre réseau et réessayez.';
   return m || 'Une erreur est survenue.';
