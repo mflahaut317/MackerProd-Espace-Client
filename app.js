@@ -162,6 +162,8 @@ async function demarrer(session) {
   profil = null;
   const partage = location.hash.match(/^#\/partage\/([0-9a-f-]{36})$/);
   if (!session) { menu(); return partage ? renderPartage(partage[1]) : renderLogin(); }
+  let plusTard = false; try { plusTard = sessionStorage.getItem('mdp-plus-tard') === '1'; } catch {}
+  if (!session.user?.user_metadata?.mdp_defini && !plusTard) { menu(); return renderChoixMdp(session); }
 
   const { data, error } = await sb.from('profiles').select('*').eq('id', session.user.id).single();
   if (error) return showError(error);
@@ -270,21 +272,71 @@ function renderLogin() {
       <form id="login" class="card">
         <label for="email">Votre adresse e-mail</label>
         <input id="email" type="email" required autocomplete="email" placeholder="vous@exemple.fr">
-        <div class="form-foot"><button class="btn" style="width:100%">Recevoir mon lien de connexion</button></div>
-        <p class="muted small" style="margin-top:16px">Pas de mot de passe : vous recevez un lien par e-mail, il suffit de cliquer dessus.</p>
+        <label for="mdp" style="margin-top:14px">Mot de passe</label>
+        <input id="mdp" type="password" autocomplete="current-password">
+        <p class="msg err" id="login-err" hidden></p>
+        <div class="form-foot"><button class="btn" style="width:100%">Se connecter</button></div>
+        <p class="muted small" style="margin-top:18px">Première connexion ou mot de passe oublié ?</p>
+        <button type="button" class="btn-txt" id="lien">Recevoir un lien de connexion par e-mail</button>
       </form>
     </div>`;
-  document.getElementById('login').onsubmit = async (e) => {
+  const form = document.getElementById('login');
+  const err = document.getElementById('login-err');
+  const montrer = (m) => { err.textContent = m; err.hidden = false; };
+  form.onsubmit = async (e) => {
     e.preventDefault();
+    err.hidden = true;
     const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('mdp').value;
+    if (!password) return montrer('Entrez votre mot de passe, ou recevez un lien de connexion par e-mail.');
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) montrer(messageErreur(error));
+  };
+  document.getElementById('lien').onclick = async () => {
+    err.hidden = true;
+    const email = document.getElementById('email').value.trim();
+    if (!email || !document.getElementById('email').checkValidity()) return montrer('Entrez d’abord votre adresse e-mail.');
     const { error } = await sb.auth.signInWithOtp({
       email, options: { emailRedirectTo: location.origin + location.pathname },
     });
-    e.target.innerHTML = error
-      ? `<p class="msg err">${esc(messageErreur(error))}</p>`
-      : `<p class="h-m">Vérifiez votre boîte mail</p>
+    if (error) return montrer(messageErreur(error));
+    form.innerHTML = `<p class="h-m">Vérifiez votre boîte mail</p>
          <p class="lead">Un lien de connexion a été envoyé à <strong>${esc(email)}</strong>.
-         Ouvrez-le sur cet appareil. Pensez à regarder dans les indésirables.</p>`;
+         Ouvrez-le sur cet appareil. Pensez à regarder dans les indésirables.</p>
+         <p class="muted small">Une fois connecté, vous pourrez choisir un mot de passe pour les fois suivantes.</p>`;
+  };
+}
+
+// Choix du mot de passe : proposé après une connexion par lien, tant qu'aucun n'est défini.
+function renderChoixMdp(session) {
+  app.innerHTML = `
+    <div class="login">
+      <img class="login-logo" src="logo-mackerprod.png" alt="Mackerprod">
+      <p class="label">Espace client</p>
+      <h1 class="h-l">Choisissez votre mot de passe</h1>
+      <p class="lead">La prochaine fois, vous vous connecterez directement avec votre e-mail et ce mot de passe.</p>
+      <form id="mdp-form" class="card">
+        <label for="mdp1">Mot de passe (8 caractères minimum)</label>
+        <input id="mdp1" type="password" minlength="8" required autocomplete="new-password">
+        <label for="mdp2" style="margin-top:14px">Confirmez le mot de passe</label>
+        <input id="mdp2" type="password" minlength="8" required autocomplete="new-password">
+        <p class="msg err" id="mdp-err" hidden></p>
+        <div class="form-foot"><button class="btn" style="width:100%">Enregistrer et continuer</button></div>
+        <button type="button" class="btn-txt" id="plus-tard" style="margin-top:14px">Plus tard</button>
+      </form>
+    </div>`;
+  const err = document.getElementById('mdp-err');
+  document.getElementById('plus-tard').onclick = () => {
+    try { sessionStorage.setItem('mdp-plus-tard', '1'); } catch {}
+    demarrer(session).catch(showError);
+  };
+  document.getElementById('mdp-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const a = document.getElementById('mdp1').value, b = document.getElementById('mdp2').value;
+    if (a !== b) { err.textContent = 'Les deux mots de passe ne sont pas identiques.'; err.hidden = false; return; }
+    const { data, error } = await sb.auth.updateUser({ password: a, data: { mdp_defini: true } });
+    if (error) { err.textContent = messageErreur(error); err.hidden = false; return; }
+    demarrer({ ...session, user: data.user }).catch(showError);
   };
 }
 
@@ -1593,6 +1645,9 @@ function messageErreur(error) {
   if (error?.code === '42501' || /row-level security|permission denied/i.test(m)) return 'Vous n’avez pas l’autorisation de faire cette action.';
   const attente = m.match(/request this after (\d+) seconds?/i);
   if (attente) return `Un lien vient déjà d’être envoyé. Patientez ${attente[1]} secondes avant d’en redemander un.`;
+  if (/Invalid login credentials/i.test(m)) return 'E-mail ou mot de passe incorrect. Première connexion ? Utilisez « Recevoir un lien de connexion par e-mail ».';
+  if (/Password should be at least|weak password/i.test(m)) return 'Mot de passe trop court : 8 caractères minimum.';
+  if (/same as the old password|should be different/i.test(m)) return 'Ce mot de passe est déjà le vôtre : vous pouvez continuer.';
   if (/ADRESSE_INCONNUE|Database error saving new user/i.test(m)) return 'Cette adresse n’est pas reconnue. Utilisez l’e-mail que vous avez donné à l’équipe Macker Prod, ou contactez-nous au 07 49 43 73 69.';
   if (/rate limit/i.test(m)) return 'Trop de demandes d’affilée. Patientez quelques minutes avant de réessayer.';
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Connexion impossible. Vérifiez votre réseau et réessayez.';
