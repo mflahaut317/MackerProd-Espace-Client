@@ -1,0 +1,57 @@
+<!-- E-mail de connexion de l'espace client Macker Prod.
+     À coller dans Supabase : Authentication → Email Templates, onglets « Magic Link » ET « Confirm signup ».
+     Objet conseillé : Votre lien de connexion · Macker Prod -->
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Votre lien de connexion</title>
+</head>
+<body style="margin:0;padding:0;background:#f3f0ec;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f0ec;">
+  <tr>
+    <td align="center" style="padding:32px 16px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:6px;overflow:hidden;">
+        <tr>
+          <td align="center" style="background:#1d2026;padding:28px 24px;">
+            <img src="https://www.mackerprod.fr/img/logo-mackerprod.png" width="150" alt="Macker Prod" style="display:block;width:150px;max-width:150px;height:auto;border:0;">
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:36px 36px 8px;font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:1.25;color:#1d2026;">
+            Bonjour,
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:8px 36px 0;font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#4a4d55;">
+            Voici votre lien pour accéder à votre espace client Macker Prod : l’avancement de votre projet, vos vidéos à valider, vos fichiers et nos échanges.
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:30px 36px;">
+            <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#941e28;color:#ffffff;font-family:Helvetica,Arial,sans-serif;font-size:13px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;text-decoration:none;padding:16px 34px;border-radius:3px;">Accéder à mon espace</a>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:0 36px 8px;font-family:Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#6b6e76;">
+            Ce lien est valable une heure et ne sert qu’une fois. Ouvrez-le sur l’appareil où vous l’avez demandé. Une fois connecté, vous pourrez choisir un mot de passe pour les fois suivantes.
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:8px 36px 32px;font-family:Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#6b6e76;">
+            Vous n’avez rien demandé ? Ignorez simplement cet e-mail.
+          </td>
+        </tr>
+        <tr>
+          <td style="border-top:1px solid #ece8e3;padding:22px 36px;font-family:Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#8a8d94;">
+            <strong style="color:#1d2026;">Macker Prod</strong> · Vidéo, photo et contenu réseaux à Cambrai<br>
+            07 49 43 73 69 · <a href="mailto:contact@mackerprod.com" style="color:#941e28;text-decoration:none;">contact@mackerprod.com</a> · <a href="https://www.mackerprod.fr" style="color:#941e28;text-decoration:none;">mackerprod.fr</a>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>
